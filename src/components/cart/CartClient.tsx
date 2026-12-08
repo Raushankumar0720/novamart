@@ -1,0 +1,233 @@
+"use client";
+
+import Link from "next/link";
+import Image from "next/image";
+import { useRouter } from "next/navigation";
+import { Trash2, ShoppingBag, ArrowRight, Sparkles } from "lucide-react";
+import { useHydrated } from "@/hooks/useHydrated";
+import { useCartStore } from "@/lib/stores/cart.store";
+
+export function CartClient({ isLoggedIn }: { isLoggedIn: boolean }) {
+  const router = useRouter();
+  const hydrated = useHydrated();
+  const items = useCartStore((s) => s.items);
+  const increaseQuantity = useCartStore((s) => s.increaseQuantity);
+  const decreaseQuantity = useCartStore((s) => s.decreaseQuantity);
+  const removeItem = useCartStore((s) => s.removeItem);
+  const clearCart = useCartStore((s) => s.clearCart);
+
+  if (!hydrated) {
+    return (
+      <div className="h-64 animate-pulse rounded-2xl border border-stone-200 bg-white" />
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <div className="animate-fade-up rounded-2xl border border-stone-200/80 bg-white p-14 text-center shadow-2xs">
+        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-stone-100 text-[#141413]">
+          <ShoppingBag className="h-5 w-5" />
+        </div>
+        <h2 className="mt-4 text-xl font-bold text-[#141413]">
+          Your cart is empty
+        </h2>
+        <p className="mt-2 text-sm text-stone-500">
+          Explore our curated collection and add items to get started.
+        </p>
+        <Link
+          href="/products"
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#141413] px-6 py-2.5 text-sm font-semibold text-white transition hover:bg-amber-700"
+        >
+          Browse Products
+          <ArrowRight className="h-4 w-4" />
+        </Link>
+      </div>
+    );
+  }
+
+  const subtotal = items.reduce(
+    (sum, item) => sum + item.price * item.quantity,
+    0
+  );
+  const freeShippingThreshold = 100;
+  const remainingForFree = Math.max(0, freeShippingThreshold - subtotal);
+  const progressPct = Math.min(100, (subtotal / freeShippingThreshold) * 100);
+  const shippingFee = subtotal >= freeShippingThreshold ? 0 : 10;
+  const total = subtotal + shippingFee;
+
+  function handleCheckout() {
+    if (!isLoggedIn) {
+      router.push("/login?callbackUrl=/checkout");
+      return;
+    }
+    router.push("/checkout");
+  }
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-3">
+      <div className="space-y-4 lg:col-span-2">
+        <div className="rounded-2xl border border-stone-200/80 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between text-xs font-medium text-stone-700">
+            <span className="inline-flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 text-amber-600" />
+              {remainingForFree === 0 ? (
+                <span className="font-semibold text-emerald-700">
+                  You unlocked Free Cash on Delivery Shipping!
+                </span>
+              ) : (
+                <span>
+                  Add{" "}
+                  <strong className="tabular-nums text-[#141413]">
+                    ${remainingForFree.toFixed(2)}
+                  </strong>{" "}
+                  more for Free Shipping
+                </span>
+              )}
+            </span>
+            <span className="tabular-nums text-stone-400">
+              {Math.round(progressPct)}%
+            </span>
+          </div>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-stone-100">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ${
+                remainingForFree === 0 ? "bg-emerald-600" : "bg-amber-500"
+              }`}
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </div>
+
+        {items.map((item) => (
+          <div
+            key={`${item.productId}-${item.variant}`}
+            className="flex flex-col gap-4 rounded-2xl border border-stone-200/80 bg-white p-4 shadow-2xs transition hover:border-stone-300 sm:flex-row sm:items-center"
+          >
+            <div className="relative h-20 w-20 shrink-0 overflow-hidden rounded-xl bg-stone-100">
+              <Image
+                src={
+                  item.image ||
+                  "https://picsum.photos/seed/placeholder/200/200"
+                }
+                alt={item.name}
+                fill
+                sizes="80px"
+                className="object-cover"
+              />
+            </div>
+
+            <div className="min-w-0 flex-1">
+              <Link
+                href={`/products/${item.productId}`}
+                className="font-semibold text-[#141413] transition hover:text-amber-700"
+              >
+                {item.name}
+              </Link>
+              {item.variant && (
+                <p className="mt-0.5 text-xs text-stone-500">
+                  Variant: {item.variant}
+                </p>
+              )}
+              <p className="mt-1 text-sm font-medium tabular-nums text-stone-600">
+                ${item.price.toFixed(2)} each
+              </p>
+            </div>
+
+            <div className="flex items-center gap-3">
+              <div className="flex items-center rounded-full border border-stone-300 bg-stone-50/50">
+                <button
+                  type="button"
+                  onClick={() =>
+                    decreaseQuantity(item.productId, item.variant)
+                  }
+                  disabled={item.quantity <= 1}
+                  className="px-3 py-1 text-sm font-semibold text-stone-700 disabled:opacity-40"
+                  aria-label="Decrease quantity"
+                >
+                  -
+                </button>
+                <span className="w-8 text-center text-sm font-semibold tabular-nums">
+                  {item.quantity}
+                </span>
+                <button
+                  type="button"
+                  onClick={() =>
+                    increaseQuantity(item.productId, item.variant)
+                  }
+                  disabled={item.quantity >= item.stock}
+                  className="px-3 py-1 text-sm font-semibold text-stone-700 disabled:opacity-40"
+                  aria-label="Increase quantity"
+                >
+                  +
+                </button>
+              </div>
+
+              <span className="w-20 text-right text-sm font-bold tabular-nums text-[#141413]">
+                ${(item.price * item.quantity).toFixed(2)}
+              </span>
+
+              <button
+                type="button"
+                onClick={() => removeItem(item.productId, item.variant)}
+                aria-label={`Remove ${item.name}`}
+                className="rounded-full p-2 text-stone-400 transition hover:bg-rose-50 hover:text-rose-600"
+              >
+                <Trash2 className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        ))}
+
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={clearCart}
+            className="text-xs font-semibold uppercase tracking-wider text-rose-600 transition hover:text-rose-700"
+          >
+            Clear Cart
+          </button>
+        </div>
+      </div>
+
+      <div className="h-fit rounded-2xl border border-stone-200/80 bg-white p-6 shadow-xs lg:sticky lg:top-24">
+        <h2 className="text-lg font-bold tracking-tight text-[#141413]">
+          Order Summary
+        </h2>
+        <dl className="mt-5 space-y-3 text-sm">
+          <div className="flex justify-between">
+            <dt className="text-stone-600">Subtotal</dt>
+            <dd className="font-semibold tabular-nums text-[#141413]">
+              ${subtotal.toFixed(2)}
+            </dd>
+          </div>
+          <div className="flex justify-between">
+            <dt className="text-stone-600">Shipping</dt>
+            <dd className="font-semibold tabular-nums text-[#141413]">
+              {shippingFee === 0 ? (
+                <span className="text-emerald-700">Free</span>
+              ) : (
+                `$${shippingFee.toFixed(2)}`
+              )}
+            </dd>
+          </div>
+          <div className="flex justify-between border-t border-stone-200 pt-3.5 text-base font-bold text-[#141413]">
+            <dt>Total</dt>
+            <dd className="tabular-nums">${total.toFixed(2)}</dd>
+          </div>
+        </dl>
+
+        <button
+          type="button"
+          onClick={handleCheckout}
+          className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#141413] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700"
+        >
+          Proceed to Checkout
+          <ArrowRight className="h-4 w-4" />
+        </button>
+        <p className="mt-3 text-center text-xs text-stone-400">
+          Cash on Delivery &middot; Pay when your order arrives
+        </p>
+      </div>
+    </div>
+  );
+}
