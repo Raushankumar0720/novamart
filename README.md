@@ -9,7 +9,19 @@
 
 A modern, full-stack e-commerce application built with **Next.js 16 (App Router + Turbopack)**, **TypeScript**, **Tailwind CSS v4**, **MongoDB + Mongoose**, **Auth.js v5**, **Zustand**, **React Hook Form**, and **Zod** — featuring a curated **Customer Storefront** and a full **Admin Panel** with **Cash on Delivery (COD)** checkout.
 
-- **Live Storefront:** [https://novamart-ecommerce-one.vercel.app](https://novamart-ecommerce-one.vercel.app)
+- **Live Storefront:** <a href="https://novamart-ecommerce-one.vercel.app" target="_blank" rel="noopener noreferrer">https://novamart-ecommerce-one.vercel.app</a>
+
+---
+
+## Screenshots
+
+| Storefront Home | Shop Catalog & Filters |
+| :---: | :---: |
+| ![NovaMart Homepage](docs/screenshots/home.png) | ![NovaMart Shop Catalog](docs/screenshots/shop.png) |
+
+| Departments & Categories | Product Detail & Express COD |
+| :---: | :---: |
+| ![NovaMart Categories](docs/screenshots/categories.png) | ![NovaMart Product Detail](docs/screenshots/product-detail.png) |
 
 ---
 
