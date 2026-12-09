@@ -18,11 +18,16 @@ export function DealOfTheDay({ product }: { product: ProductDTO }) {
   const [secondsLeft, setSecondsLeft] = useState<number | null>(null);
 
   useEffect(() => {
-    setSecondsLeft(getSecondsToMidnight());
+    const init = setTimeout(() => {
+      setSecondsLeft(getSecondsToMidnight());
+    }, 0);
     const timer = setInterval(() => {
       setSecondsLeft(getSecondsToMidnight());
     }, 1000);
-    return () => clearInterval(timer);
+    return () => {
+      clearTimeout(init);
+      clearInterval(timer);
+    };
   }, []);
 
   const hrs =

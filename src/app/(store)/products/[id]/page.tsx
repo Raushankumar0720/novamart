@@ -10,7 +10,6 @@ import {
 } from "@/lib/services/product.service";
 import { ProductDetailControls } from "@/components/store/ProductDetailControls";
 import { ProductCard } from "@/components/store/ProductCard";
-import { BackButton } from "@/components/store/BackButton";
 import { CollapsibleSection } from "@/components/store/CollapsibleSection";
 import { ProductReviewsSection } from "@/components/store/ProductReviewsSection";
 import { TrackRecentlyViewed } from "@/components/store/TrackRecentlyViewed";

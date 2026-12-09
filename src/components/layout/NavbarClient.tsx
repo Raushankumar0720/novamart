@@ -55,8 +55,6 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
   useEffect(() => {
     const q = searchQuery.trim();
     if (!searchOpen || q.length < 2) {
-      setSuggestions([]);
-      setSearching(false);
       return;
     }
 
@@ -248,7 +246,14 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
                       type="search"
                       autoFocus
                       value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setSearchQuery(val);
+                        if (val.trim().length < 2) {
+                          setSuggestions([]);
+                          setSearching(false);
+                        }
+                      }}
                       placeholder="Search products, brands, or categories..."
                       className="w-full rounded-full border border-stone-300 bg-stone-50 py-2 pl-10 pr-9 text-sm text-[#141413] focus:border-[#141413] focus:bg-white focus:outline-none"
                     />
