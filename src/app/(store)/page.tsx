@@ -22,6 +22,7 @@ import { QuickAddButton } from "@/components/cart/QuickAddButton";
 import { NewsletterSignup } from "@/components/store/NewsletterSignup";
 import { DealOfTheDay } from "@/components/store/DealOfTheDay";
 import { HomeProductShowcase } from "@/components/store/HomeProductShowcase";
+import { RecentlyViewedSection } from "@/components/store/RecentlyViewedSection";
 
 async function getHomeData() {
   "use cache";
@@ -595,6 +596,8 @@ export default async function HomePage() {
       </section>
 
       <NewsletterSignup />
+
+      <RecentlyViewedSection title="Continue Where You Left Off" />
     </div>
   );
 }

@@ -13,6 +13,8 @@ import { ProductCard } from "@/components/store/ProductCard";
 import { BackButton } from "@/components/store/BackButton";
 import { CollapsibleSection } from "@/components/store/CollapsibleSection";
 import { ProductReviewsSection } from "@/components/store/ProductReviewsSection";
+import { TrackRecentlyViewed } from "@/components/store/TrackRecentlyViewed";
+import { RecentlyViewedSection } from "@/components/store/RecentlyViewedSection";
 
 export async function generateStaticParams() {
   const ids = await getAllActiveProductIds(10);
@@ -103,6 +105,7 @@ async function ProductDetailContent({
       </nav>
 
       <ProductDetailControls product={product} />
+      <TrackRecentlyViewed product={product} />
 
       <CollapsibleSection title="Product Specifications & Rating" defaultOpen>
         <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-3">
@@ -148,6 +151,8 @@ async function ProductDetailContent({
           category={product.category}
         />
       </Suspense>
+
+      <RecentlyViewedSection excludeId={product._id} />
     </div>
   );
 }

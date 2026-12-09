@@ -6,6 +6,7 @@ import { getProducts } from "@/lib/services/product.service";
 import { productQuerySchema } from "@/lib/validations/product";
 import { ProductCard } from "@/components/store/ProductCard";
 import { ProductSearchAndSort } from "@/components/store/ProductSearchAndSort";
+import { RecentlyViewedSection } from "@/components/store/RecentlyViewedSection";
 
 type SearchParamsPromise = Promise<Record<string, string | string[] | undefined>>;
 
@@ -194,6 +195,8 @@ async function ProductsList({
           )}
         </>
       )}
+
+      <RecentlyViewedSection />
     </div>
   );
 }
