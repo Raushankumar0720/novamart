@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
@@ -13,8 +13,11 @@ import {
   Shield,
   Sparkles,
   Search,
+  ArrowRight,
+  Loader2,
 } from "lucide-react";
 import type { SessionUser } from "@/lib/auth-helpers";
+import type { ProductDTO } from "@/types";
 import { CartBadge } from "@/components/cart/CartBadge";
 import { WishlistBadge } from "@/components/cart/WishlistBadge";
 import { CartSync } from "@/components/cart/CartSync";
@@ -41,11 +44,46 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [suggestions, setSuggestions] = useState<ProductDTO[]>([]);
+  const [searching, setSearching] = useState(false);
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   const initial = user ? getFirstInitial(user.name, user.email) : "";
+
+  useEffect(() => {
+    const q = searchQuery.trim();
+    if (!searchOpen || q.length < 2) {
+      setSuggestions([]);
+      setSearching(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    const timer = setTimeout(async () => {
+      setSearching(true);
+      try {
+        const res = await fetch(
+          `/api/products?search=${encodeURIComponent(q)}&limit=5`,
+          { signal: controller.signal }
+        );
+        if (res.ok) {
+          const data = await res.json();
+          setSuggestions(Array.isArray(data.products) ? data.products : []);
+        }
+      } catch {
+        // aborted or network error
+      } finally {
+        setSearching(false);
+      }
+    }, 220);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [searchQuery, searchOpen]);
 
   function handleQuickSearch(e: React.FormEvent) {
     e.preventDefault();
@@ -63,7 +101,7 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
           <span className="inline-flex items-center gap-1.5">
             <Sparkles className="h-3 w-3 text-amber-400" />
             Free shipping on orders over $100 &middot; Pay via Cash on Delivery
-            &middot; 7-Day Easy Returns
+            &middot; Use code <strong className="text-amber-300">WELCOME10</strong> for 10% off
           </span>
         </div>
 
@@ -199,36 +237,99 @@ export function NavbarClient({ user }: { user: SessionUser | null }) {
 
           {searchOpen && (
             <div className="animate-fade-up border-t border-stone-200 bg-white px-4 py-3.5">
-              <form
-                onSubmit={handleQuickSearch}
-                className="mx-auto flex max-w-2xl items-center gap-2"
-              >
-                <div className="relative flex-1">
-                  <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-stone-400" />
-                  <input
-                    type="search"
-                    autoFocus
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search products, brands, or categories..."
-                    className="w-full rounded-full border border-stone-300 bg-stone-50 py-2 pl-10 pr-4 text-sm text-[#141413] focus:border-[#141413] focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <button
-                  type="submit"
-                  className="rounded-full bg-[#141413] px-5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700"
+              <div className="relative mx-auto max-w-2xl">
+                <form
+                  onSubmit={handleQuickSearch}
+                  className="flex items-center gap-2"
                 >
-                  Search
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setSearchOpen(false)}
-                  aria-label="Close search"
-                  className="rounded-full p-2 text-stone-500 hover:bg-stone-100"
-                >
-                  <X className="h-4 w-4" />
-                </button>
-              </form>
+                  <div className="relative flex-1">
+                    <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-stone-400" />
+                    <input
+                      type="search"
+                      autoFocus
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder="Search products, brands, or categories..."
+                      className="w-full rounded-full border border-stone-300 bg-stone-50 py-2 pl-10 pr-9 text-sm text-[#141413] focus:border-[#141413] focus:bg-white focus:outline-none"
+                    />
+                    {searching && (
+                      <Loader2 className="absolute right-3 top-2.5 h-4 w-4 animate-spin text-stone-400" />
+                    )}
+                  </div>
+                  <button
+                    type="submit"
+                    className="rounded-full bg-[#141413] px-5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700"
+                  >
+                    Search
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSearchOpen(false)}
+                    aria-label="Close search"
+                    className="rounded-full p-2 text-stone-500 hover:bg-stone-100"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </form>
+
+                {searchQuery.trim().length >= 2 && (
+                  <div className="mt-2.5 overflow-hidden rounded-2xl border border-stone-200 bg-white shadow-lg">
+                    {suggestions.length > 0 ? (
+                      <>
+                        <div className="divide-y divide-stone-100">
+                          {suggestions.map((item) => (
+                            <Link
+                              key={item._id}
+                              href={`/products/${item._id}`}
+                              onClick={() => setSearchOpen(false)}
+                              className="flex items-center gap-3 px-4 py-2.5 transition hover:bg-stone-50"
+                            >
+                              <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-lg bg-stone-100">
+                                <Image
+                                  src={
+                                    item.images[0] ||
+                                    "https://picsum.photos/seed/placeholder/100/100"
+                                  }
+                                  alt={item.name}
+                                  fill
+                                  sizes="40px"
+                                  className="object-cover"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <p className="truncate text-sm font-semibold text-[#141413]">
+                                  {item.name}
+                                </p>
+                                <p className="text-[11px] text-stone-500">
+                                  {item.brand} &middot;{" "}
+                                  <span className="capitalize">
+                                    {item.category}
+                                  </span>
+                                </p>
+                              </div>
+                              <span className="text-sm font-bold tabular-nums text-[#141413]">
+                                ${item.price.toFixed(2)}
+                              </span>
+                            </Link>
+                          ))}
+                        </div>
+                        <Link
+                          href={`/products?search=${encodeURIComponent(searchQuery.trim())}`}
+                          onClick={() => setSearchOpen(false)}
+                          className="flex items-center justify-center gap-1.5 border-t border-stone-100 bg-stone-50 py-2.5 text-xs font-semibold text-[#141413] transition hover:bg-stone-100"
+                        >
+                          View all results for &ldquo;{searchQuery.trim()}&rdquo;
+                          <ArrowRight className="h-3.5 w-3.5" />
+                        </Link>
+                      </>
+                    ) : !searching ? (
+                      <p className="px-4 py-3 text-center text-xs text-stone-500">
+                        No products matching &ldquo;{searchQuery.trim()}&rdquo;.
+                      </p>
+                    ) : null}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

@@ -6,10 +6,13 @@ import type { CartItemDTO } from "@/types";
 
 interface CartState {
   items: CartItemDTO[];
+  promoCode: string;
   addItem: (item: CartItemDTO) => void;
   removeItem: (productId: string, variant: string) => void;
   increaseQuantity: (productId: string, variant: string) => void;
   decreaseQuantity: (productId: string, variant: string) => void;
+  setPromoCode: (code: string) => void;
+  clearPromoCode: () => void;
   clearCart: () => void;
   setItems: (items: CartItemDTO[]) => void;
 }
@@ -23,6 +26,7 @@ export const useCartStore = create<CartState>()(
   persist(
     (set) => ({
       items: [],
+      promoCode: "",
       addItem: (item) =>
         set((state) => {
           if (item.stock <= 0) return state;
@@ -72,7 +76,9 @@ export const useCartStore = create<CartState>()(
               : i
           ),
         })),
-      clearCart: () => set({ items: [] }),
+      setPromoCode: (code) => set({ promoCode: code.trim().toUpperCase() }),
+      clearPromoCode: () => set({ promoCode: "" }),
+      clearCart: () => set({ items: [], promoCode: "" }),
       setItems: (items) => set({ items }),
     }),
     {

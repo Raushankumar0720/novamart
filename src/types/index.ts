@@ -78,6 +78,11 @@ export interface StatusHistoryEntry {
   changedAt: string;
 }
 
+export interface SavedAddressDTO extends ShippingAddress {
+  _id: string;
+  label: string;
+}
+
 export interface OrderDTO {
   _id: string;
   orderNumber: string;
@@ -86,6 +91,8 @@ export interface OrderDTO {
   shippingAddress: ShippingAddress;
   subtotal: number;
   shippingFee: number;
+  discount?: number;
+  promoCode?: string;
   total: number;
   paymentMethod: "COD";
   status: OrderStatus;

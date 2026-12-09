@@ -16,6 +16,9 @@ export const checkoutAddressSchema = z.object({
     .min(4, "Postal / PIN code is required")
     .max(12, "Postal / PIN code is too long"),
   country: z.string().trim().min(2, "Country is required").default("India"),
+  promoCode: z.string().trim().max(30).optional(),
+  saveAddress: z.boolean().optional(),
+  addressLabel: z.string().trim().max(30).optional(),
 });
 
 export const statusReasonSchema = z.object({

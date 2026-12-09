@@ -7,6 +7,7 @@ import Product from "@/models/Porduct";
 import RevenueEntry from "@/models/RevenueEntry";
 import { clearDbCart } from "@/lib/services/cart.service";
 import { canTransition, reasonRequired } from "@/lib/order-status";
+import { evaluatePromoCode } from "@/lib/promo";
 import type { CheckoutAddressInput } from "@/lib/validations/order";
 import type { OrderDTO, OrderStatus, UserRole } from "@/types";
 
@@ -58,6 +59,8 @@ export function serializeOrder(doc: Record<string, unknown>): OrderDTO {
     },
     subtotal: Number(doc.subtotal ?? 0),
     shippingFee: Number(doc.shippingFee ?? 0),
+    discount: Number(doc.discount ?? 0),
+    promoCode: String(doc.promoCode ?? ""),
     total: Number(doc.total ?? 0),
     paymentMethod: "COD",
     status: String(doc.status ?? "PENDING") as OrderStatus,
@@ -170,8 +173,16 @@ export async function createOrder(
     (sum, item) => sum + item.price * item.quantity,
     0
   );
-  const shippingFee = subtotal >= 100 ? 0 : 10;
-  const total = subtotal + shippingFee;
+  const baseShippingFee = subtotal >= 100 ? 0 : 10;
+  const promoEval = evaluatePromoCode(
+    shippingAddress.promoCode,
+    subtotal,
+    baseShippingFee
+  );
+  const shippingFee = promoEval.shippingFee;
+  const discount = promoEval.discount;
+  const promoCode = promoEval.valid ? promoEval.code : "";
+  const total = Number(Math.max(0, subtotal - discount + shippingFee).toFixed(2));
 
   const created = await Order.create({
     orderNumber: generateOrderNumber(),
@@ -180,6 +191,8 @@ export async function createOrder(
     shippingAddress,
     subtotal,
     shippingFee,
+    discount,
+    promoCode,
     total,
     paymentMethod: "COD",
     status: "PENDING",

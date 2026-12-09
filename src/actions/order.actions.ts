@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth-helpers";
+import connectDB from "@/lib/mogodb";
+import User from "@/models/User";
 import {
   createOrder,
   OrderServiceError,
@@ -35,8 +37,37 @@ export async function placeOrderAction(
     const order = await createOrder(user.id, parsed.data);
     createdOrderId = order._id;
 
+    if (parsed.data.saveAddress) {
+      await connectDB();
+      const dbUser = await User.findById(user.id);
+      if (dbUser && (dbUser.savedAddresses?.length ?? 0) < 5) {
+        const current = dbUser.savedAddresses ?? [];
+        const duplicate = current.some(
+          (a) =>
+            a.address.toLowerCase() === parsed.data.address.toLowerCase() &&
+            a.postalCode === parsed.data.postalCode
+        );
+        if (!duplicate) {
+          current.push({
+            label: parsed.data.addressLabel?.trim() || "Home",
+            name: parsed.data.name,
+            phone: parsed.data.phone,
+            address: parsed.data.address,
+            city: parsed.data.city,
+            state: parsed.data.state,
+            postalCode: parsed.data.postalCode,
+            country: parsed.data.country,
+          });
+          dbUser.savedAddresses = current;
+          await dbUser.save();
+        }
+      }
+    }
+
     revalidatePath("/products");
     revalidatePath("/orders");
+    revalidatePath("/account");
+    revalidatePath("/checkout");
     revalidatePath("/admin");
     revalidatePath("/admin/orders");
   } catch (error) {

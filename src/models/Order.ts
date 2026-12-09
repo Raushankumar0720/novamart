@@ -25,6 +25,8 @@ export interface IOrder {
   shippingAddress: ShippingAddress;
   subtotal: number;
   shippingFee: number;
+  discount?: number;
+  promoCode?: string;
   total: number;
   paymentMethod: "COD";
   status: OrderStatus;
@@ -75,6 +77,8 @@ const orderSchema = new Schema<IOrder>(
 
     subtotal: { type: Number, required: true },
     shippingFee: { type: Number, default: 0 },
+    discount: { type: Number, default: 0 },
+    promoCode: { type: String, default: "" },
     total: { type: Number, required: true },
 
     paymentMethod: {
