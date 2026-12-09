@@ -13,7 +13,7 @@ A modern, full-stack e-commerce application built with **Next.js 16 (App Router 
 
 ---
 
-## Screenshots
+## Showcase
 
 | Storefront Home | Shop Catalog & Filters |
 | :---: | :---: |
